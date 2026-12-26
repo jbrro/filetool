@@ -1,0 +1,97 @@
+# filetool
+
+Preview batch renames, find duplicate files, and undo changes locally. Requires
+Python 3.10+ and only the standard library. Run from this project directory;
+`python -m filetool` works if `python` points to Python 3.10+.
+
+```sh
+python3 -m filetool --help
+python3 -m filetool undo --help
+python3 demo.py
+python3 -m unittest discover -v
+```
+
+The demo creates three sample files in a temporary directory under the current
+directory, runs the CLI, verifies both undos, and cleans up its own sample tree.
+
+**Preview first.** Every operation, including undo, is read-only by default.
+`--dry-run` makes this explicit. Repeat a command with `--apply` to write changes.
+Each invocation rescans the directory; a preview is not a saved plan. The examples
+use a directory called `My Files`; substitute your own data directory.
+
+## Rename
+
+```sh
+python3 -m filetool 'My Files' --ext jpg --lower --prefix trip- --suffix=-edited
+python3 -m filetool 'My Files' --ext jpg --lower --prefix trip- --suffix=-edited --apply
+python3 -m filetool 'My Files' -r --ext txt --replace '^(Notes) (\d+)$' 'note-\2' --upper
+python3 -m filetool 'My Files' --number --start 7 --pad 4 --dry-run
+```
+
+`Beach.JPG` becomes `trip-beach-edited.JPG` in the first example. Use `=` for
+values starting with a dash. Rules run in this order, regardless of flag order:
+
+1. `--replace REGEX TEXT` substitutes all matches in the stem using Python `re.sub`.
+2. `--lower` or `--upper` changes the stem's case.
+3. `--prefix` and `--suffix` add literal text around the result.
+4. `--number` appends `_001`, `_002`, etc. `--start` defaults to 1 and can be 0;
+   `--pad` is a minimum width from 1 to 100 (default 3).
+
+The last extension is preserved exactly. The scan sorts by relative path, using
+one sequence across directories. Existing destinations and repeated targets are
+reported as `SKIP (collision)`; skipped files still consume their sequence number.
+Names that would move files to a different directory are rejected.
+
+## Find and quarantine duplicates
+
+```sh
+python3 -m filetool 'My Files' --dedupe -r
+python3 -m filetool 'My Files' --dedupe -r --keep oldest --apply
+python3 -m filetool 'My Files' --dedupe --keep newest --hidden --ext jpg --ext png
+```
+
+Only files with matching sizes are hashed, in 1 MiB chunks, using SHA-256. Each
+group lists one `KEEP` and the other paths as `REMOVE`. The default `--keep
+shortest` chooses the shortest relative path in characters. `oldest` and `newest`
+use modification time. Ties use lexicographic path order.
+
+`--apply` moves extras to `.filetool/quarantine/<ID>/` under the selected directory,
+preserving their relative paths. **Nothing is permanently deleted.** Quarantine
+does not reclaim disk space. The ID shown in a preview is illustrative; use the
+actual apply log's ID for undo. Rename rules and `--dedupe` cannot be combined.
+
+For both commands, `-r` / `--recursive` includes subdirectories, `--hidden`
+includes dotfiles and dot-directories, and repeatable `--ext` filters by the last
+extension, case-insensitively, with or without a dot. By default, only visible
+regular files in the top directory are selected. Links and `.filetool` storage
+are excluded even with `--hidden`.
+
+## Undo
+
+```sh
+python3 -m filetool undo 'My Files'
+python3 -m filetool undo 'My Files' --apply
+python3 -m filetool undo 'My Files' --id 1798308043535189432 --apply
+```
+
+Undo selects the most recent outstanding nonempty rename or deduplication. To
+select a particular operation, replace the example ID with the numeric filename
+stem printed by that apply. Undo dependent operations most recent first.
+
+Each apply, including undo and empty plans, writes `.filetool/logs/<ID>.json`
+before moving files. A successful undo marks its original log with an `.undone`
+file. Keep this storage intact. Undo validates relative paths, parent directories,
+file identities, sizes, and modification times. A conflict or changed file stops
+the undo rather than overwriting data. Empty quarantine directories may remain.
+
+## Safety and limitations
+
+- Work on a quiet directory with a backup. A batch is not an atomic transaction.
+  If interrupted between moves, preview undo: entries still at their original
+  locations are skipped. Resolve any reported conflicts before trying again.
+- To avoid overwrites, each move creates a hard link at the destination before
+  unlinking the source. The filesystem must support hard links, and source and
+  destination must be on the same filesystem. A failure between these two steps
+  can leave both names pointing to the data; inspect both before proceeding.
+- Exit codes: `0` for success (including reported skips), `1` for file or rule
+  errors, `2` for invalid command-line usage.
