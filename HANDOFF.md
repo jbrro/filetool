@@ -1,53 +1,57 @@
-# Lantern Depths Handoff
+# NoteVault Handoff
 
 ## Goal + Acceptance
 
-Build an independent, playable Python terminal roguelike in `dungeon/` using
-only the standard library. Acceptance includes seeded connected rooms and
-corridors, tactical turns, line of sight and fog, potions and weapons, harder
-floors, JSON saves, ASCII output and a headless N-turn demo. Verify the game,
-run all documentation examples and keep the existing projects working.
+Build an independent, standard-library-only Markdown index and search CLI in
+`notevault/`. Support incremental JSON indexing, ranked Boolean searches,
+backlinks, broken links, orphans, statistics and dated todos. Verify every
+stage, the examples and the full suite without changing the earlier projects.
 
 ## Completed Changes
 
-- `dungeon/mapgen.py` builds connected floors and computes walking distances.
-  `dungeon/sight.py` traces lantern rays and blocks closed corners.
-- `dungeon/game.py` handles players, goblins, movement, combat, pickups,
-  healing, stair transitions, difficulty and exploration memory.
-- `dungeon/render.py`, `dungeon/cli.py`, `dungeon/__init__.py` and
-  `dungeon/__main__.py` provide ASCII play via `python3 -m dungeon` with
-  `--seed`, `--width`, `--height`, `--save`, `--load` and `--demo N`.
-- `dungeon/bot.py` drives the ordinary turn engine. `dungeon/storage.py`
-  validates and restores versioned JSON snapshots and saves by replacement.
-- Added `tests/test_dungeon.py` and `DUNGEON.md`. The prior `loglens/` and
-  `filetool/` packages, their docs and their tests remain present and unchanged.
+- `notevault/parser.py` extracts frontmatter, headings, tags, wikilinks and
+  tasks. `notevault/index.py` scans recursively and replaces snapshots atomically.
+- `notevault/search.py` handles AND/OR groups, phrases, tag/title filters,
+  frequency scores, title boosts and context. `notevault/graph.py` resolves
+  references. `notevault/report.py` summarizes notes, tags and open tasks.
+- `notevault/cli.py` and `notevault/__main__.py` expose `index`, `search`,
+  `backlinks`, `report` and `todos` with text or `--json` output. Added seven
+  linked notes in `sample_notes/`, `tests/test_notevault.py` and `NOTEVAULT.md`.
+- Previous projects remain unchanged: `filetool/` for renaming, deduplication
+  and undo (`README.md`); `loglens/` for application and web log analysis
+  (`LOGLENS.md`); and `dungeon/` for the seeded Lantern Depths terminal game
+  with saves and demos (`DUNGEON.md`). Their tests are still in `tests/`.
 
 ## Verification + Real Results
 
-- `python3 -m unittest -v tests.test_dungeon` — **24 tests in 0.708s; OK**.
-- `python3 -m unittest discover -v` — **58 tests in 1.019s; OK**, including
-  all 34 prior tests.
-- Ran all eight commands in `DUNGEON.md`. Interactive play saved at turn 3,
-  resumed at turn 3 and saved again at turn 4. Both example saves were removed.
-- `python3 -m dungeon --seed 42 --demo 250` — alive on floor 3, 31/34 HP,
-  attack 9, 13 kills and zero restarts. Saving at 150 and loading for 100
-  more turns produced the same full game state as uninterrupted play.
-- Flood fill reached every floor tile and the stairs on 24 maps. Additional
-  placement checks passed on 300 minimum-size floors. Split-run replay matched
-  uninterrupted play for 1,000 turns each at 20x10 and 60x18 and 80 at 160x80.
+- Baseline: 58 passing tests. Worked through 24 separately checked changes
+  covering parsing, storage, graph and date logic, search, CLI and samples.
+- `python3 -m unittest tests.test_notevault` — **32 tests in 0.062s; OK**.
+- `TMPDIR="$PWD" python3 -m unittest discover -v` — **90 tests in 1.084s; OK**,
+  including all 58 previous tests.
+- Ran all 11 commands in `NOTEVAULT.md`. The fresh index added seven notes;
+  the repeat skipped all seven. `tide AND tag:field` ranked Tide Table (6),
+  Shorebirds (2) and Salt Marsh (1). Walk and Shorebirds link to Tide Table.
+- On December 26, 2026, the sample report counted 192 words, five distinct
+  tags, four open tasks and one overdue (`Tides.md:12`). `Inbox.md` is the
+  only orphan and intentionally references the missing `Old Lighthouse`.
+- In a temporary 250-note vault, made 25 same-size edits preserving mtime,
+  touched 25 other notes and deleted five. The refresh updated 25, skipped
+  220 and removed five. All 245 saved records matched a clean rebuild.
 
 ## Unfinished / Next
 
-No required work remains. Play is endless and line-oriented. Optional future
-work could add more enemy types or a bot limited to explored terrain.
+No required work remains. The generated sample index was removed after testing.
+Run `python3 -m notevault index sample_notes` before trying searches, and
+refresh after edits. `NOTEVAULT.md` has the tested command sequence.
 
 ## Constraints / Lessons
 
-- Verified with Python 3.12.3. Work and temporary files stayed in this workspace;
-  no dependencies, network calls or secrets were needed.
-- Separate seeded generators for terrain and contents make later floors
-  reproducible without saving an interpreter-specific random state.
-- `--load` alone does not write. Specify `--save` to persist progress on
-  exit, including death. Demo mode knows the map and restarts with the next
-  seed if death leaves turns to play. `played` counts requested actions;
-  `turns` is the final character's cumulative turn count.
+- Verified with Python 3.12.3. Temporary data stayed in this workspace. No
+  third-party packages, network calls or secrets were needed.
+- `.notevault.json` contains the note bodies in plain text. Treat it like the
+  notes. Matching mtime, ctime and size skip reads; SHA-256 avoids reparsing
+  timestamp-only changes. Queries use the last successful snapshot.
+- Parsing intentionally covers a Markdown and frontmatter subset. The graph is
+  resolved on demand so a new note can repair an old link without reparsing
+  its source. `--as-of YYYY-MM-DD` makes overdue checks repeatable.
