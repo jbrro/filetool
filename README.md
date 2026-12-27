@@ -1,5 +1,29 @@
 # filetool
 
+A small collection of local-first command-line tools and one terminal game,
+written in Python 3.10+ using only the standard library. Nothing to install,
+nothing phones home: clone the repo and run any tool from its root directory.
+
+| Tool | What it does | Run it | Guide |
+|---|---|---|---|
+| **filetool** | Preview batch renames, quarantine duplicate files, undo either | `python3 -m filetool --help` | below |
+| **loglens** | Parse app and web-server logs; statistics and reports, malformed lines tolerated | `python3 -m loglens --help` | [LOGLENS.md](LOGLENS.md) |
+| **notevault** | Index and search a folder of Markdown notes, with backlinks and dated todos | `python3 -m notevault --help` | [NOTEVAULT.md](NOTEVAULT.md) |
+| **csvlens** | Inspect CSV/TSV: type inference, typed filters, stats, table/JSON/CSV output | `python3 -m csvlens --help` | [CSVLENS.md](CSVLENS.md) |
+| **snapvault** | Incremental local snapshots with SHA-256 dedupe, safe restore and verify | `python3 -m snapvault --help` | [SNAPVAULT.md](SNAPVAULT.md) |
+| **subwatch** | Track subscriptions and free trials locally so renewals don't surprise you | `python3 -m subwatch --help` | [SUBWATCH.md](SUBWATCH.md) |
+| **ledgerlens** | Local double-entry ledger: budgets, recurring schedules, reports, forecast, CSV/JSON round trips | `python3 -m ledgerlens --help` | [LEDGERLENS.md](LEDGERLENS.md) |
+| **ironlog** | Local workout log: sets/reps/weight, PRs and estimated 1RM, weekly volume, CSV import/export | `python3 -m ironlog --help` | [IRONLOG.md](IRONLOG.md) |
+| **dungeon** | Lantern Depths: a seeded terminal roguelike with saves; no last floor | `python3 -m dungeon --help` | [DUNGEON.md](DUNGEON.md) |
+
+Run the whole test suite (357 tests) with:
+
+```sh
+python3 -m unittest discover -v
+```
+
+## filetool in detail
+
 Preview batch renames, find duplicate files, and undo changes locally. Requires
 Python 3.10+ and only the standard library. Run from this project directory;
 `python -m filetool` works if `python` points to Python 3.10+.
