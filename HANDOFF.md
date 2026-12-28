@@ -1,5 +1,56 @@
 # Project Handoff
 
+## ShelfLife — December 29, 2026
+
+**Goal:** track food expiry, low stock and waste offline without an account,
+subscription or item cap. Run `python3 -m shelflife --help` from the workspace
+root. Python 3.10+, standard library only.
+
+### Files and behavior
+
+- `shelflife/__init__.py`, `shelflife/__main__.py` and `shelflife/cli.py`
+  provide the package, entry point, inventory commands, text and JSON reports,
+  CSV import/export and guarded sample generation. `--today` overrides the
+  local date for reports and default entry dates.
+- `shelflife/models.py` handles decimal balances, opening dates, consumption
+  events and a fixed six-item sample. The earlier of printed expiry and the
+  opening deadline wins. The final event sets a finished batch's status.
+- `shelflife/reports.py` ranks active stock, groups expiry dates, suggests
+  purchases and summarizes used and wasted quantities by unit and prorated
+  value for the last 30 days, 90 days and all time.
+- `shelflife/storage.py` validates versioned JSON and complete CSV batches
+  before atomic replacement. `tests/test_shelflife.py` covers the new tool.
+  `SHELFLIFE.md` documents commands, CSV format and a reproducible demo;
+  `README.md` lists the tool and updated test count. No prior tools or tests
+  changed.
+
+### Verification
+
+Python 3.12.3, with `TMPDIR` set to the workspace root:
+
+- `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_shelflife`:
+  **56/56 passed**.
+- `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover`:
+  **413/413 passed** (357 prior + 56 ShelfLife), no failures, errors or skips.
+- Ran module help and exercised add, open, update, partial and full use/waste,
+  list, show, expiring, use-first, shopping, stats, CSV, delete and sample in
+  temporary inventories. Replayed the Bash block extracted from `SHELFLIFE.md`:
+  all **39 stdout lines** matched exactly, stderr was empty, and `cmp` confirmed
+  a byte-identical four-item CSV round trip including consumption history.
+
+### Constraints and next steps
+
+- Default `./shelflife.json`; plaintext, one writer and one currency per file.
+  Keep JSON backups to preserve the next-ID counter. CSV import appends and
+  rejects duplicate IDs. `sample --force` never replaces a corrupt database.
+- Stock counts reflect the current file, not a historical reconstruction.
+  Shopping uses per-batch thresholds plus names finished in the last 30 days
+  with no active batch anywhere. Unpriced items count only toward quantities.
+- No outstanding acceptance work. Rerun both test commands and the guide demo
+  after changes, especially to dates, rounding, storage or report formatting.
+
+---
+
 ## IronLog — December 27, 2026
 
 **Goal:** keep workout history, progression and personal records available
@@ -197,3 +248,6 @@ The earlier README index draft (`~/workspace/proactivity/filetool-readme-draft.m
 predates LedgerLens. If that separate task resumes, include all eight projects,
 refresh the test count and handle bytecode exclusions together. No README or
 repository housekeeping changes were made in this pass.
+
+## 待办（2026-12-29 凌晨推送）
+- 把 ~/workspace/proactivity/filetool-ci-tests.yml 作为 .github/workflows/tests.yml 一起推送（su 已确认）。

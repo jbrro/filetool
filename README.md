@@ -14,9 +14,10 @@ nothing phones home: clone the repo and run any tool from its root directory.
 | **subwatch** | Track subscriptions and free trials locally so renewals don't surprise you | `python3 -m subwatch --help` | [SUBWATCH.md](SUBWATCH.md) |
 | **ledgerlens** | Local double-entry ledger: budgets, recurring schedules, reports, forecast, CSV/JSON round trips | `python3 -m ledgerlens --help` | [LEDGERLENS.md](LEDGERLENS.md) |
 | **ironlog** | Local workout log: sets/reps/weight, PRs and estimated 1RM, weekly volume, CSV import/export | `python3 -m ironlog --help` | [IRONLOG.md](IRONLOG.md) |
+| **shelflife** | Track pantry, fridge and freezer stock, expiry dates, shopping needs and food waste | `python3 -m shelflife --help` | [SHELFLIFE.md](SHELFLIFE.md) |
 | **dungeon** | Lantern Depths: a seeded terminal roguelike with saves; no last floor | `python3 -m dungeon --help` | [DUNGEON.md](DUNGEON.md) |
 
-Run the whole test suite (357 tests) with:
+Run the whole test suite (413 tests) with:
 
 ```sh
 python3 -m unittest discover -v
