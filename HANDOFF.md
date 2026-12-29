@@ -1,5 +1,56 @@
 # Project Handoff
 
+## StreakLine — December 29, 2026
+
+**Goal:** keep habit reminders, schedules, streak history and portable data
+available offline without accounts, subscriptions or habit limits. Run
+`python3 -m streakline --help` from the repository root. Python 3.10+,
+standard library only.
+
+### Files and behavior
+
+- `streakline/__init__.py`, `streakline/__main__.py` and `streakline/cli.py`
+  provide the module entry point, habit management, guarded deletion, dated
+  checks/skips and corrections, reports, CSV transfer and sample generation.
+  `--db`, `--today` and `--json` work before or after the command.
+- `streakline/models.py` validates schedules, weekly targets and unique daily
+  entries and supplies four sample habits. `streakline/reports.py` scores
+  scheduled days or ISO weeks, reports current and best streaks and 7/30/90-day
+  and all-time rates, and builds reminders, history and ASCII calendars.
+- `streakline/storage.py` validates version 1 JSON and complete CSV batches
+  before same-directory atomic replacement. Exports preserve notes, archives,
+  counts, skips and the next-ID counter, even after deleting high IDs.
+- `tests/test_streakline.py` covers the tool. `STREAKLINE.md` contains commands,
+  scoring rules, CSV schema and a reproducible Bash demo. `README.md` lists the
+  tool and new total. No earlier tools, tests or CI workflows changed.
+
+### Verification
+
+Python 3.12.3, `TMPDIR` set to the workspace root and `PYTHONDONTWRITEBYTECODE=1`:
+
+- `python3 -m unittest tests.test_streakline`: **67/67 passed**.
+- `python3 -m unittest discover`: **480/480 passed** (413 prior + 67 StreakLine),
+  no failures, errors or skips.
+- `python3 -m streakline --help` succeeded. Replayed the Bash block extracted
+  from `STREAKLINE.md`: **31 stdout lines (1,148 bytes)** matched exactly,
+  stderr was empty and both `cmp` checks passed for the five-habit JSON and
+  CSV round trip. Separately imported and re-exported the guide's example CSV
+  byte-for-byte with standard CSV line endings.
+
+### Constraints and next steps
+
+- Default `./streakline.json`; plaintext, one writer at a time. Keep backups.
+  Import appends, rejecting the whole batch on duplicate IDs or case-insensitive
+  names. `sample --force` never replaces a corrupt database.
+- `today` is an on-demand reminder, not a notification service. Schedule it
+  locally if desired. Archive hides habits without pausing scoring. Schedule
+  edits rescore past entries. Weekly counts sum Monday–Sunday; an unmet closed
+  week with a skip is excused. Open periods do not break streaks.
+- No outstanding acceptance work. Rerun both suites and compare the guide demo
+  after changing scoring, output formatting or storage.
+
+---
+
 ## ShelfLife — December 29, 2026
 
 **Goal:** track food expiry, low stock and waste offline without an account,

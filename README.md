@@ -16,8 +16,9 @@ nothing phones home: clone the repo and run any tool from its root directory.
 | **ironlog** | Local workout log: sets/reps/weight, PRs and estimated 1RM, weekly volume, CSV import/export | `python3 -m ironlog --help` | [IRONLOG.md](IRONLOG.md) |
 | **shelflife** | Track pantry, fridge and freezer stock, expiry dates, shopping needs and food waste | `python3 -m shelflife --help` | [SHELFLIFE.md](SHELFLIFE.md) |
 | **dungeon** | Lantern Depths: a seeded terminal roguelike with saves; no last floor | `python3 -m dungeon --help` | [DUNGEON.md](DUNGEON.md) |
+| **streakline** | Track habits, daily reminders, weekly goals, streaks and calendars with lossless CSV import/export | `python3 -m streakline --help` | [STREAKLINE.md](STREAKLINE.md) |
 
-Run the whole test suite (413 tests) with:
+Run the whole test suite (480 tests) with:
 
 ```sh
 python3 -m unittest discover -v
