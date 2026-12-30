@@ -1,5 +1,227 @@
 # Project Handoff
 
+## RecallDeck — December 30, 2026
+
+**Goal:** study flashcards locally without accounts, subscriptions, energy
+limits or streaks. Run `python3 -m recalldeck --help` from the repository
+root. Python 3.10+, standard library only.
+
+**Files and behavior**
+
+- `recalldeck/__init__.py`, `recalldeck/__main__.py` and `recalldeck/cli.py`
+  provide card management, filtered prompts, batch grading and dry runs,
+  reports, sample data and CSV commands. `--db`, `--today` and `--json`
+  work before or after the command.
+- `recalldeck/models.py` validates cards and reviews and computes retention
+  and forecasts. `recalldeck/srs.py` schedules grades 0–5 using explicit dates.
+  `recalldeck/storage.py` checks version 1 JSON and CSV, replays history to
+  validate schedules and atomically replaces files from the same directory.
+- `tests/test_recalldeck.py` covers the tool. `RECALLDECK.md` documents the
+  commands, grading rules, reports, CSV schema and reproducible Bash demo.
+  `README.md` lists the tool and updated count. Removed the shelved CI todo
+  from this handoff; no other tools, minigame or CI files changed.
+
+**Verification:** Python 3.12.3, `PYTHONDONTWRITEBYTECODE=1`, `TMPDIR` set
+to the workspace root.
+
+- `python3 -m unittest tests.test_recalldeck`: **68/68 passed**.
+- `python3 -m unittest discover`: **548/548 passed** (480 prior + 68 new).
+  An intervening run reported a file changing during SnapVault's multiblock
+  backup test. That test passed in isolation and the full rerun passed without
+  changes to SnapVault.
+- Replayed the Bash block extracted from `RECALLDECK.md`: **30 stdout lines
+  (1,259 bytes)** matched exactly, stderr was empty and both JSON and CSV
+  `cmp` checks passed. The guide's example CSV also round-tripped byte for
+  byte with standard CRLF endings.
+
+**Constraints:** `./recalldeck.json` is plaintext. Keep backups and use one
+writer at a time. `sample --force` replaces only valid databases. Imports
+append complete cards and histories; ID collisions reject the entire batch.
+Suspension preserves the schedule but excludes the card from the queue and
+forecasts. Retention counts graded reviews through the cutoff, not cards.
+
+---
+
+## 风铃合鸣 — Ten stages, mock rewards and daily challenge — December 30, 2026
+
+**Goal and acceptance:** expand the offline prototype without changing the
+first stage, merge scoring, wind rules or mobile rendering optimizations. Open
+`minigame/index.html` directly. The red flag opens stage selection; the calendar
+opens the daily challenge. The three requested flows passed local acceptance:
+
+- **Campaign:** ten stages, 20 → 16 moves, gold × 2 → cleansing bells × 4
+  (金铃 → 玉铃 → 涤尘铃), 3,000 → 9,600 points. Legal opening taps fall from
+  29 to 12. `bell.cleared` persists unlocks. Wins advance on request; stage 10
+  loops to stage 1 without relocking anything. Reload opens the highest
+  unlocked stage, not a partially played campaign board.
+- **Rewards:** after the two free winds, `wind` adds one charge; `revive` adds
+  five moves on the lost board; `double` doubles the winning settlement for
+  best score and sharing, not the engine score. Each is independent and limited
+  to once per run. All use the same five-second foreground-only mock. Early
+  close or Esc grants nothing and permits retry. No SDK or ad requests.
+- **Daily and sharing:** local `YYYY-MM-DD` seeds one 18-move run. Reach the
+  daily score and a chain of 5 or 6 actual merge segments in a single turn.
+  `bell.daily` restores the board, results and reward flags for that date.
+  Pause and result screens offer copyable stage/date, score and longest chain;
+  clipboard denial falls back to manual selection. Nothing is sent.
+
+**Files:** `minigame/index.html` (engine, UI and persistence),
+`minigame/test.mjs` (regressions and simulations), `minigame/README.md`
+(stage table, replay and WeChat migration boundaries), and this entry in
+`HANDOFF.md`. Acceptance clarified the README's daily `maxChain` argument,
+stage-1 replay prerequisite, storage format and ad cancellation/retry flow.
+No other tool changed.
+
+**Verification**
+
+- Reran `node minigame/test.mjs`: **18/18 passed**. All seven fields of all
+  ten README rows matched the engine. Seed 42 cleared every stage by taking
+  the highest preview score, breaking ties in row-major order, without manual
+  wind or ads. Across 20 seeds (`42 + 103 × i`, `i = 0…19`), this strategy
+  won **199/200**: 20/20 on stages 1–9, 19/20 on stage 10. This is evidence of
+  solvability, not a player win rate or a guarantee for every seed.
+- Checked all 365 local date strings in 2026 for repeatable states, legal
+  openings and target ranges, not for guaranteed wins. The development pass
+  compared 1,580 turns with the prior engine on identical inputs: frames,
+  boards, scores, counts, wind and refill seeds matched. Stage 1 still gives
+  205 points at top left and 1,715 for seed 42, cells 14 → 27 → 26 → wind.
+- Reran local headless Chromium checks: seven viewport sizes (320 × 568 to
+  1440 × 900), unlock/reload/loop, blocked storage, canceled and completed
+  rewards, background countdown pause, daily resume/result/date rollover and
+  clipboard success/fallback. No page errors or external requests.
+
+**Next steps:** playtest late-stage difficulty on phones; check frame pacing,
+background/resume and clipboard permissions on real iOS/Android hardware.
+Only for an authorized WeChat port, replace the mock transport with
+`wx.createRewardedVideoAd` and the copy UI with `wx.shareAppMessage` as
+described in `minigame/README.md`. Real platform behavior remains untested.
+
+**Constraints and pitfalls:** keep the prototype offline. Never use the mock
+timer as proof of real completion. `beginReward` returns a one-shot callback:
+pass the live state object, not a captured old board or a reconstructed copy.
+Create a fresh callback after cancellation. Do not count `COMBO ×N` as chain
+length or double `state.score` in place. Daily limits rely on local time and
+storage, not a server; blocked storage retains progress only for this page.
+
+---
+
+## 风铃合鸣 — Mobile frame pacing — December 30, 2026
+
+**Goal:** reduce the small stutters su noticed on a phone. Only the rendering
+and feedback code in `minigame/index.html` changed. The embedded `window.BellGame`
+source matches the pre-optimization copy byte for byte.
+
+**Bottlenecks and changes**
+
+- Rotating a group inside the branch SVG triggered layout even at idle. Moving
+  the swing to the outer SVG, staggering fewer breathing bells and reducing
+  glints and petals cut running idle animations from 83 to 31. In a separate
+  two-second idle sample at 4× CPU slowdown, layout passes fell from 90 to 0.
+- The Chromium trace showed waits for compositor commits during play. Isolate
+  board and HUD layout, promote only the shell and board during turns, replace
+  per-bell drop shadows and large blurs with gradients, and use one preview
+  veil instead of fading dozens of tiles. The score bar now scales rather
+  than changing width. Measure the collection flight before writing its DOM.
+- Bursts previously created and removed up to 36 nodes per large merge or 49
+  per gust, not per display frame. Reuse 42 tile/SVG trees and a pool of 28
+  sparks. At normal speed, observed DOM additions during the replay fell from
+  493 to 118 and median layout passes from 381 to 99.
+- There was no continuous JS game loop: the old rAF counter ran only at victory,
+  and the hint and mock ad timers were not hot paths. A turn-only rAF sampler
+  now selects lighter effects for the page after 4 of 12 intervals exceed 25 ms.
+  Keep the merge, spring, shake, combo and shockwave; limit sparks to 14 and
+  reduce ambient motion, wind streaks, shadows and the quietest audio partial.
+  System reduced motion still takes precedence. See `minigame/README.md`.
+
+**Measurements:** Headless Chromium 133, software rendering (`--disable-gpu`),
+390 × 844 mobile viewport, DPR 2, sound on. Seed 42, warm up for 1.2 s, click
+zero-based row-major cells 14 → 27 → 26 → manual wind, waiting for `aria-busy`
+to clear after each action. All replays ended at 1,715 points. Medians of three
+alternating before/after runs per CPU setting, measured across the four turns:
+
+| CPU slowdown | rAF fps | p95 interval (ms) | Intervals >25 ms | Long tasks (≥50 ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 28.4 → 58.8 | 166.6 → 16.8 | 20.2% → 1.2% | 43 → 1 |
+| 4× | 11.2 → 44.5 | 283.4 → 50.0 | 87.7% → 15.8% | 101 → 21 |
+
+**Verification:** `node minigame/test.mjs` passed **13/13**. Local Chromium
+checks passed at seven sizes (320 × 568 to 1440 × 900), with no page errors or
+external requests. Checked touch, mouse, keyboard, previews, hints, 205-point
+opening chain, wind, pause mid-burst, mute, adaptive and reduced motion, win,
+advance, loss, canceled and completed mock ad, one-time +5 moves and restart.
+Checked tile identity and SVG levels against engine results and that no feedback
+animations lingered. Headless rAF measures callback pacing, not presented phone
+frames. The throttled run still misses 60 fps; retest on real iOS/Android hardware.
+
+---
+
+## 风铃合鸣 — Animation and feedback pass — December 30, 2026
+
+**Goal:** make taps, merges and chains feel responsive while keeping the game
+playable offline. Open `minigame/index.html` directly. The opening goal card
+becomes a live order on Start, the first valid merge or a manual wind turn.
+Try the upper-left bell for a five-bell merge followed by a chain worth 205
+points in total. Leave the board idle for 4.5 seconds to see a group hint.
+
+- `minigame/index.html` adds original SVG hanging wind chimes, a brighter
+  landscape, glossy tiles, breathing bells, group previews and invalid-tap
+  feedback. Merges gather at the selected cell, spring outward and land with
+  directional squash and stretch. Chains build in pitch, banner size and shake;
+  large groups add a chord and shockwave. Audio is synthesized locally.
+- The order tracks individual bells and three score milestones. Four or fewer
+  moves trigger a warning. Win and loss screens add a star sequence and score
+  count-up or a hint based on the unmet goal. Reduced motion skips the effects.
+- The embedded `window.BellGame` engine is unchanged. `minigame/test.mjs` now
+  also replays the five frame kinds and checks intermediate boards, totals and
+  order counts. `minigame/README.md` describes the feedback and controls.
+
+**Verification:** `node minigame/test.mjs` passed **13/13**. Headless Chromium
+133 loaded the local file without page errors or external requests. Checked
+seven viewport sizes (320 × 568 through 1440 × 900), captured screenshots,
+and exercised touch, mouse, keyboard, hints, preview cancellation, input lock,
+pause during a turn, wind, mute persistence, reduced motion, winning, advancing,
+losing, canceling the mock video, revival and restart. Device frame pacing and
+audible balance still need real iOS/Android checks. No live ad SDK is included.
+
+---
+
+## 风铃合鸣 — December 30, 2026
+
+**Goal:** a playable, offline, portrait-first prototype for a WeChat Mini Game.
+Open `minigame/index.html` directly in a modern browser. Merge connected bells
+on a 6-column, 7-row board to fill a production order and reach its score
+target. A move limit leaves time to plan the landing cell and changing gravity.
+
+### Files and behavior
+
+- `minigame/index.html` contains the UI, CSS, inline SVG, synthesized Web Audio
+  and deterministic `window.BellGame` engine. Gravity turns down → right → up →
+  left every four valid player merges. Each of two manual turns clears a
+  low-level bell per lane so even a full board shifts and can trigger chains.
+- `minigame/test.mjs` exercises the embedded engine using only Node built-ins.
+  `minigame/README.md` documents play, scoring, the test command, the engine
+  boundary and the WeChat port. Existing tools, tests and workflows are unchanged.
+
+### Verification
+
+- Node 24.22.1: `node minigame/test.mjs` — **12/12 passed**, including groups,
+  upgrades, all four gravity directions, chains, turn rotation, orders and revival.
+- Headless Chromium opened the local file without external requests. Checked
+  seven viewport sizes from 320 × 568 to 1440 × 900, mouse, keyboard and
+  emulated touch, preview/cancel, pause/restart, score and mute persistence,
+  wind changes, winning, advancing, losing and the one-time simulated reward.
+
+### Next steps for WeChat
+
+Export the engine as a module, draw its animation frames on a high-DPI Canvas,
+map touch coordinates inside the safe area and adapt audio, storage and app
+lifecycle events. Replace `mockRewardedVideo()` with a real rewarded video unit;
+grant five moves only on confirmed completion for the same failed round. Test
+interrupted ads, backgrounding and frame rates on iOS and Android devices.
+The web build has no live ad integration or device certification.
+
+---
+
 ## StreakLine — December 29, 2026
 
 **Goal:** keep habit reminders, schedules, streak history and portable data
@@ -299,6 +521,3 @@ The earlier README index draft (`~/workspace/proactivity/filetool-readme-draft.m
 predates LedgerLens. If that separate task resumes, include all eight projects,
 refresh the test count and handle bytecode exclusions together. No README or
 repository housekeeping changes were made in this pass.
-
-## 待办（2026-12-29 凌晨推送）
-- 把 ~/workspace/proactivity/filetool-ci-tests.yml 作为 .github/workflows/tests.yml 一起推送（su 已确认）。
