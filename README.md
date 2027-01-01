@@ -19,8 +19,9 @@ nothing phones home: clone the repo and run any tool from its root directory.
 | **streakline** | Track habits, daily reminders, weekly goals, streaks and calendars with lossless CSV import/export | `python3 -m streakline --help` | [STREAKLINE.md](STREAKLINE.md) |
 | **recalldeck** | Review local flashcards with spaced repetition, due forecasts, retention stats and lossless CSV import/export | `python3 -m recalldeck --help` | [RECALLDECK.md](RECALLDECK.md) |
 | **leafledger** | Track houseplant care schedules, overdue tasks, upcoming reminders and care history offline | `python3 -m leafledger --help` | [LEAFLEDGER.md](LEAFLEDGER.md) |
+| **giftstash** | Capture gift ideas, plan occasions and buy-by dates, track budgets and flag repeat gifts offline | `python3 -m giftstash --help` | [GIFTSTASH.md](GIFTSTASH.md) |
 
-Run the whole test suite (613 tests) with:
+Run the whole test suite (689 tests) with:
 
 ```sh
 python3 -m unittest discover -v
