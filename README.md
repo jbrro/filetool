@@ -20,8 +20,9 @@ nothing phones home: clone the repo and run any tool from its root directory.
 | **recalldeck** | Review local flashcards with spaced repetition, due forecasts, retention stats and lossless CSV import/export | `python3 -m recalldeck --help` | [RECALLDECK.md](RECALLDECK.md) |
 | **leafledger** | Track houseplant care schedules, overdue tasks, upcoming reminders and care history offline | `python3 -m leafledger --help` | [LEAFLEDGER.md](LEAFLEDGER.md) |
 | **giftstash** | Capture gift ideas, plan occasions and buy-by dates, track budgets and flag repeat gifts offline | `python3 -m giftstash --help` | [GIFTSTASH.md](GIFTSTASH.md) |
+| **pawledger** | Log pet medication doses, flag possible double doses and refills, and track care, vet visits and weight offline | `python3 -m pawledger --help` | [PAWLEDGER.md](PAWLEDGER.md) |
 
-Run the whole test suite (689 tests) with:
+Run the whole test suite (780 tests) with:
 
 ```sh
 python3 -m unittest discover -v
