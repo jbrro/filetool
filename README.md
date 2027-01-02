@@ -21,8 +21,9 @@ nothing phones home: clone the repo and run any tool from its root directory.
 | **leafledger** | Track houseplant care schedules, overdue tasks, upcoming reminders and care history offline | `python3 -m leafledger --help` | [LEAFLEDGER.md](LEAFLEDGER.md) |
 | **giftstash** | Capture gift ideas, plan occasions and buy-by dates, track budgets and flag repeat gifts offline | `python3 -m giftstash --help` | [GIFTSTASH.md](GIFTSTASH.md) |
 | **pawledger** | Log pet medication doses, flag possible double doses and refills, and track care, vet visits and weight offline | `python3 -m pawledger --help` | [PAWLEDGER.md](PAWLEDGER.md) |
+| **priceledger** | Compare grocery unit prices, spot shrinkflation and estimate a shopping list from local price history | `python3 -m priceledger --help` | [PRICELEDGER.md](PRICELEDGER.md) |
 
-Run the whole test suite (780 tests) with:
+Run the whole test suite (870 tests) with:
 
 ```sh
 python3 -m unittest discover -v
